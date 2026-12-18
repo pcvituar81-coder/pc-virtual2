@@ -24,18 +24,7 @@ jobs:
           Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
           Set-ItemProperty -Path "HKLM:\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp" -Name "UserAuthentication" -Value 1
 
-      - name: 3. Instalar Programas e Hydra Launcher
-        run: |
-          winget install --id Microsoft.VCRedist.2015+.x64 --silent --accept-source-agreements --accept-package-agreements --force
-          winget install --id Microsoft.DirectX --silent --accept-source-agreements --accept-package-agreements --force
-          winget install --id VideoLAN.VLC --silent --accept-source-agreements --accept-package-agreements --force
-          winget install --id 7zip.7zip --silent --accept-source-agreements --accept-package-agreements --force
-          $HydraUrl = "https://github.com/hydralauncher/hydra/releases/latest/download/hydra-windows-setup.exe"
-          $HydraInstaller = "$env:TEMP\hydra-setup.exe"
-          Invoke-WebRequest -Uri $HydraUrl -OutFile $HydraInstaller
-          Start-Process -FilePath $HydraInstaller -ArgumentList "/S" -Wait -ErrorAction SilentlyContinue
-
-      - name: 4. Criar Usuario fernandoadmin
+      - name: 3. Criar Usuario fernandoadmin
         run: |
           $Password = ConvertTo-SecureString -AsPlainText "SenhaForte123!" -Force
           Remove-LocalUser -Name "fernandoadmin" -ErrorAction SilentlyContinue
@@ -45,7 +34,7 @@ jobs:
           Add-LocalGroupMember -Group "Usuarios da area de trabalho remota" -Member "fernandoadmin" -ErrorAction SilentlyContinue
           Add-LocalGroupMember -Group "Remote Desktop Users" -Member "fernandoadmin" -ErrorAction SilentlyContinue
 
-      - name: 5. Manter PC Virtual Rodando
+      - name: 4. Manter PC Virtual Rodando
         run: |
           $ip = & "C:\Program Files\Tailscale\tailscale.exe" ip -4
           Write-Host "============================================="
