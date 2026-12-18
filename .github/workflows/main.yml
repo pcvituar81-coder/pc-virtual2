@@ -1,0 +1,59 @@
+name: PC Virtual Gamer
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 360
+
+    steps:
+      - name: 1. Instalar Tailscale
+        run: |
+          Invoke-WebRequest -Uri "https://pkgs.tailscale.com/stable/tailscale-setup-latest-amd64.msi" -OutFile "ts.msi"
+          Start-Process msiexec.exe -ArgumentList "/i ts.msi /quiet /norestart" -Wait
+          Start-Sleep -Seconds 5
+          & "C:\Program Files\Tailscale\tailscale.exe" up --authkey=${{ secrets.TAILSCALE_AUTHKEY }} --hostname=pc-gamer-virtual
+
+      - name: 2. Liberar Recursos e RDP
+        run: |
+          Enable-WindowsOptionalFeature -Online -FeatureName "DirectPlay" -All -NoRestart -ErrorAction SilentlyContinue
+          Enable-WindowsOptionalFeature -Online -FeatureName "MediaPlayback" -All -NoRestart -ErrorAction SilentlyContinue
+          Set-ItemProperty -Path "HKLM:\System\CurrentControlSet\Control\Terminal Server" -Name "fDenyTSConnections" -Value 0
+          Enable-NetFirewallRule -DisplayGroup "Remote Desktop"
+          Set-ItemProperty -Path "HKLM:\System\CurrentControlSet\Control\Terminal Server\WinStations\RDP-Tcp" -Name "UserAuthentication" -Value 1
+
+      - name: 3. Instalar Programas e Hydra Launcher
+        run: |
+          winget install --id Microsoft.VCRedist.2015+.x64 --silent --accept-source-agreements --accept-package-agreements --force
+          winget install --id Microsoft.DirectX --silent --accept-source-agreements --accept-package-agreements --force
+          winget install --id VideoLAN.VLC --silent --accept-source-agreements --accept-package-agreements --force
+          winget install --id 7zip.7zip --silent --accept-source-agreements --accept-package-agreements --force
+          $HydraUrl = "https://github.com/hydralauncher/hydra/releases/latest/download/hydra-windows-setup.exe"
+          $HydraInstaller = "$env:TEMP\hydra-setup.exe"
+          Invoke-WebRequest -Uri $HydraUrl -OutFile $HydraInstaller
+          Start-Process -FilePath $HydraInstaller -ArgumentList "/S" -Wait -ErrorAction SilentlyContinue
+
+      - name: 4. Criar Usuario fernandoadmin
+        run: |
+          $Password = ConvertTo-SecureString -AsPlainText "SenhaForte123!" -Force
+          Remove-LocalUser -Name "fernandoadmin" -ErrorAction SilentlyContinue
+          New-LocalUser -Name "fernandoadmin" -Password $Password -Description "Admin" -FullName "Fernando Admin" -ErrorAction SilentlyContinue
+          Add-LocalGroupMember -Group "Administradores" -Member "fernandoadmin" -ErrorAction SilentlyContinue
+          Add-LocalGroupMember -Group "Administrators" -Member "fernandoadmin" -ErrorAction SilentlyContinue
+          Add-LocalGroupMember -Group "Usuarios da area de trabalho remota" -Member "fernandoadmin" -ErrorAction SilentlyContinue
+          Add-LocalGroupMember -Group "Remote Desktop Users" -Member "fernandoadmin" -ErrorAction SilentlyContinue
+
+      - name: 5. Manter PC Virtual Rodando
+        run: |
+          $ip = & "C:\Program Files\Tailscale\tailscale.exe" ip -4
+          Write-Host "============================================="
+          Write-Host "PC GAMER VIRTUAL LIGADO!"
+          Write-Host "IP PARA CONECTAR: $ip"
+          Write-Host "USUARIO: fernandoadmin"
+          Write-Host "SENHA: SenhaForte123!"
+          Write-Host "============================================="
+          while ($true) {
+              Start-Sleep -Seconds 60
+          }
